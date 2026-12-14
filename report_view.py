@@ -152,7 +152,8 @@ class ReportWindow(ctk.CTkToplevel):
     ):
         super().__init__(parent)
         self.title("Post-Session Analysis Report")
-        self.geometry("1100x800")
+        self.geometry("1020x700")
+        self.minsize(820, 580)
         self.attributes('-topmost', True)
 
         self.ref_history = ref_history
@@ -172,50 +173,101 @@ class ReportWindow(ctk.CTkToplevel):
         )
         self.summary = build_session_summary(self.score_result)
 
-        btn_frame = ctk.CTkFrame(self, fg_color="transparent")
-        btn_frame.pack(fill="x", pady=(20, 0), padx=20)
+        summary_card = ctk.CTkFrame(self, fg_color="#242424", corner_radius=8)
+        summary_card.pack(fill="x", pady=(14, 8), padx=16)
 
-        summary_frame = ctk.CTkFrame(btn_frame, fg_color="transparent")
-        summary_frame.pack(side="left")
+        header_row = ctk.CTkFrame(summary_card, fg_color="transparent")
+        header_row.pack(fill="x", padx=14, pady=(10, 0))
+
+        summary_frame = ctk.CTkFrame(header_row, fg_color="transparent")
+        summary_frame.pack(side="left", fill="x", expand=True)
 
         self.summary_headline_label = ctk.CTkLabel(
             summary_frame,
             text=self.summary["headline"],
-            font=("Helvetica", 14, "bold"),
+            font=("Helvetica", 13, "bold"),
         )
         self.summary_headline_label.pack(anchor="w")
 
         self.summary_details_label = ctk.CTkLabel(
             summary_frame,
             text=self.summary["details"],
-            font=("Helvetica", 12),
+            font=("Helvetica", 11),
+            text_color="#bdbdbd",
         )
         self.summary_details_label.pack(anchor="w")
 
         btn_table = ctk.CTkButton(
-            btn_frame,
+            header_row,
             text="Open Time-Series Data Table",
             command=self.open_data_table,
+            height=32,
         )
-        btn_table.pack(side="right")
+        btn_table.pack(side="right", padx=(12, 0))
+
+        metrics_row = ctk.CTkFrame(summary_card, fg_color="transparent")
+        metrics_row.pack(fill="x", padx=14, pady=(8, 10))
+        metric_items = (
+            ("Accuracy", self.summary["accuracy"]),
+            ("Tolerance", self.summary["tolerance"]),
+            ("Mean Abs Dev", self.summary["mean_deviation"]),
+            ("Valid Comparisons", self.summary["valid_comparisons"]),
+            ("Ignored Frames", self.summary["ignored_frames"]),
+        )
+        for col, (label_text, value_text) in enumerate(metric_items):
+            metrics_row.grid_columnconfigure(col, weight=1, uniform="metric")
+            tile = ctk.CTkFrame(metrics_row, fg_color="#2f2f2f", corner_radius=6)
+            tile.grid(
+                row=0,
+                column=col,
+                padx=(0 if col == 0 else 4, 0 if col == len(metric_items) - 1 else 4),
+                sticky="ew",
+            )
+            ctk.CTkLabel(
+                tile,
+                text=label_text,
+                font=("Helvetica", 10),
+                text_color="#a8a8a8",
+            ).pack(anchor="w", padx=10, pady=(6, 0))
+            ctk.CTkLabel(
+                tile,
+                text=value_text,
+                font=("Helvetica", 13, "bold"),
+                text_color="#f5f5f5",
+            ).pack(anchor="w", padx=10, pady=(0, 6))
 
         self.setup_graphs()
 
     def _style_axis(self, ax, title: str):
-        ax.set_facecolor('#2b2b2b')
-        ax.set_title(title, color="white")
-        ax.set_xlabel("Time (s)", color="white")
-        ax.set_ylabel("Pitch (Hz)", color="white")
-        ax.tick_params(colors='white')
-        ax.grid(True, color="#444444", alpha=0.5)
+        ax.set_facecolor("#2b2b2b")
+        ax.set_title(title, color="#f0f0f0", fontsize=10, fontweight="bold", pad=8, loc="left")
+        ax.set_xlabel("Time (s)", color="#d8d8d8", fontsize=9, labelpad=4)
+        ax.set_ylabel("Pitch (Hz)", color="#d8d8d8", fontsize=9, labelpad=6)
+        ax.tick_params(colors="#cccccc", labelsize=8)
+        ax.grid(True, color="#444444", alpha=0.45, linewidth=0.7)
+        ax.margins(x=0.02, y=0.10)
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        ax.spines["left"].set_color("#555555")
+        ax.spines["bottom"].set_color("#555555")
 
     def setup_graphs(self):
         ref_times, ref_values = prepare_pitch_series(self.ref_history, self.chunk_duration_sec)
         user_times, user_values = prepare_pitch_series(self.user_history, self.chunk_duration_sec)
 
-        fig = plt.figure(figsize=(10, 6))
-        fig.patch.set_facecolor('#2b2b2b')
-        gs = gridspec.GridSpec(2, 2, figure=fig)
+        chart_container = ctk.CTkFrame(self, fg_color="#2b2b2b", corner_radius=8)
+        chart_container.pack(fill="both", expand=True, padx=16, pady=(0, 14))
+
+        fig = plt.figure(figsize=(9.6, 5.2), dpi=100)
+        fig.patch.set_facecolor("#2b2b2b")
+        gs = gridspec.GridSpec(
+            2,
+            2,
+            figure=fig,
+            height_ratios=[1.15, 1.0],
+            hspace=0.52,
+            wspace=0.26,
+        )
 
         ax1 = fig.add_subplot(gs[0, :])
         ax2 = fig.add_subplot(gs[1, 0])
@@ -231,7 +283,14 @@ class ReportWindow(ctk.CTkToplevel):
             linewidth=2,
         )
         self._style_axis(ax1, "Combined Pitch Comparison")
-        ax1.legend(facecolor='#2b2b2b', labelcolor='white')
+        ax1.legend(
+            loc="lower right",
+            bbox_to_anchor=(1.0, 1.02),
+            ncol=2,
+            frameon=False,
+            fontsize=8.5,
+            labelcolor="#e0e0e0",
+        )
 
         ax2.plot(ref_times, ref_values, color="#00ff00", linewidth=2)
         self._style_axis(ax2, "Target Reference Pitch")
@@ -239,11 +298,11 @@ class ReportWindow(ctk.CTkToplevel):
         ax3.plot(user_times, user_values, color="#ff3333", linewidth=2)
         self._style_axis(ax3, "User Recorded Pitch")
 
-        plt.tight_layout()
+        fig.subplots_adjust(left=0.08, right=0.98, top=0.90, bottom=0.11)
         self.fig = fig
         self.axes = (ax1, ax2, ax3)
-        canvas = FigureCanvasTkAgg(fig, master=self)
-        canvas.get_tk_widget().pack(fill="both", expand=True, pady=10, padx=20)
+        canvas = FigureCanvasTkAgg(fig, master=chart_container)
+        canvas.get_tk_widget().pack(fill="both", expand=True, padx=8, pady=8)
 
     def open_data_table(self):
         table_window = ctk.CTkToplevel(self)
