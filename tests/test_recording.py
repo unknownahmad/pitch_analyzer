@@ -12,6 +12,7 @@ from scipy.io import wavfile
 
 import analyzer
 import gui
+from tests import get_shared_app
 
 
 def _make_sine(freq_hz: float, sr: int, duration: float, amplitude: float = 0.5):
@@ -108,13 +109,7 @@ class TestOpenInputStream(unittest.TestCase):
 class TestPitchAppRecording(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = gui.PitchApp()
-        cls.app.withdraw()
-
-    @classmethod
-    def tearDownClass(cls):
-        if cls.app.winfo_exists():
-            cls.app.on_close()
+        cls.app = get_shared_app()
 
     def setUp(self):
         self.app.is_recording = False

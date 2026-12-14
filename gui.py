@@ -313,6 +313,7 @@ class PitchApp(ctk.CTk):
             list(self.ref_history),
             list(self.user_history),
             score_result=score_result,
+            chunk_duration_sec=CHUNK_DURATION_SEC,
         )
 
     def _handle_recording_error(self, message: str):
